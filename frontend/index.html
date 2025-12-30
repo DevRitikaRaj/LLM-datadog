@@ -1,120 +1,331 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LLM Chat Application with Datadog Observability">
-    <title>LLM Observability Chat</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>LLM Observability - ChatApp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Optimized Static Background for Low-End Devices */
+        .optimized-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 0%), #1a2e05 0%, #09090b 60%);
+            z-index: -10;
+            transition: background 0.1s ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* Status Dot Animation */
+        .status-dot-pulse {
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.9);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
 </head>
-<body>
-    <div class="app-container">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content">
-                <div class="logo">
-                    <span class="logo-icon">🤖</span>
-                    <h1>LLM Observatory</h1>
+
+<body class="bg-zinc-950 text-zinc-300 antialiased selection:bg-lime-400 selection:text-zinc-950 overflow-x-hidden">
+
+    <!-- Optimized Background -->
+    <div class="optimized-bg"></div>
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 w-full z-50 border-b border-white/5 bg-zinc-950/80 backdrop-blur-md">
+        <div class="flex h-16 max-w-7xl mx-auto px-6 items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div
+                    class="w-8 h-8 bg-gradient-to-br from-lime-300 to-lime-500 rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(163,230,53,0.3)]">
+                    <i data-lucide="bot" class="text-zinc-950 w-5 h-5"></i>
                 </div>
-                <div class="status-indicators">
-                    <div class="status-item" id="health-status">
-                        <span class="status-dot"></span>
-                        <span class="status-text">Connecting...</span>
+                <span class="text-xl font-medium tracking-tight text-white">LLM<span
+                        class="text-lime-400">Observatory</span></span>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800"
+                    id="health-status">
+                    <div class="w-2 h-2 rounded-full bg-red-500 status-dot"></div>
+                    <span class="text-xs font-medium text-zinc-400 status-text">Connecting...</span>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#632CA6"
+                            d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8z" />
+                        <path fill="#632CA6" d="M12 8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                        <path fill="#632CA6" d="M17.5 19c-1.7 0-3-1.3-3-3s1.3-3 3-3 3 1.3 3 3-1.3 3-3 3z" />
+                        <path fill="#632CA6" d="M6.5 19c-1.7 0-3-1.3-3-3s1.3-3 3-3 3 1.3 3 3-1.3 3-3 3z" />
+                    </svg>
+                    <span class="text-xs font-medium text-zinc-400">Datadog</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main App Section -->
+    <section class="pt-24 pb-10 min-h-screen flex flex-col">
+        <div class="max-w-7xl mx-auto px-4 w-full flex-1 flex flex-col">
+
+            <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-5xl font-medium text-white tracking-tight mb-4">
+                    Observed <span
+                        class="text-transparent bg-clip-text bg-gradient-to-r from-lime-300 to-emerald-400">Intelligence.</span>
+                </h1>
+                <p class="text-zinc-400 font-light">
+                    Real-time monitoring, security scanning, and cost tracking.
+                </p>
+            </div>
+
+            <!-- Interface Mockup (Functional App) -->
+            <div class="relative w-full max-w-6xl mx-auto flex-1 flex flex-col shadow-2xl">
+                <!-- Glow Effect -->
+                <div
+                    class="absolute -inset-1 bg-gradient-to-b from-lime-400/10 to-transparent rounded-[2.5rem] blur-xl opacity-50 pointer-events-none">
+                </div>
+
+                <div
+                    class="relative bg-zinc-900 border border-zinc-800 rounded-[2rem] overflow-hidden flex flex-col md:flex-row flex-1 min-h-[600px]">
+
+                    <!-- Sidebar (Metrics) -->
+                    <div
+                        class="w-full md:w-64 lg:w-72 border-r border-zinc-800 bg-zinc-900/50 flex flex-col hidden md:flex">
+                        <div class="p-6 flex items-center gap-3 border-b border-zinc-800/50">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                        </div>
+
+                        <div class="p-4 space-y-2">
+                            <!-- Metric: Requests -->
+                            <div
+                                class="p-3 rounded-xl bg-lime-400/10 text-lime-400 flex items-center justify-between border border-lime-400/10">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                                    <span class="font-medium text-sm">Requests</span>
+                                </div>
+                                <span class="font-bold font-mono" id="metric-requests">0</span>
+                            </div>
+
+                            <!-- Metric: Tokens -->
+                            <div
+                                class="p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 flex items-center justify-between transition-colors cursor-pointer">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                                    <span class="font-medium text-sm">Tokens</span>
+                                </div>
+                                <span class="font-mono text-xs" id="metric-tokens">0</span>
+                            </div>
+
+                            <!-- Metric: Cost -->
+                            <div
+                                class="p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 flex items-center justify-between transition-colors cursor-pointer">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                                    <span class="font-medium text-sm">Cost</span>
+                                </div>
+                                <span class="font-mono text-xs" id="metric-cost">$0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Security Stats -->
+                        <div class="mt-6 px-6">
+                            <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-4">Security
+                                Monitor</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                                        <span class="text-sm text-zinc-300">Threats</span>
+                                    </div>
+                                    <span class="text-xs font-mono text-white bg-zinc-800 px-2 py-0.5 rounded"
+                                        id="metric-threats">0</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-2 h-2 rounded-full bg-orange-500"></div>
+                                        <span class="text-sm text-zinc-300">PII Detected</span>
+                                    </div>
+                                    <span class="text-xs font-mono text-white bg-zinc-800 px-2 py-0.5 rounded"
+                                        id="metric-pii">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Performance -->
+                        <div class="mt-auto p-6 border-t border-zinc-800/50">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-zinc-500">Latency</span>
+                                <span class="text-xs font-mono text-lime-400" id="metric-latency">-- ms</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-zinc-500">Success Rate</span>
+                                <span class="text-xs font-mono text-emerald-400" id="metric-success">100%</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="status-item" id="datadog-status">
-                        <span class="datadog-icon">📊</span>
-                        <span class="status-text">Datadog</span>
+
+                    <!-- Main Chat Area -->
+                    <div class="flex-1 flex flex-col bg-zinc-950/30 relative">
+                        <!-- Chat Header -->
+                        <div
+                            class="h-16 border-b border-zinc-800 flex items-center justify-between px-6 bg-zinc-900/40 backdrop-blur-sm">
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="w-8 h-8 rounded-full bg-gradient-to-tr from-lime-400 to-emerald-500 flex items-center justify-center text-zinc-950 font-bold text-xs">
+                                    AI</div>
+                                <div>
+                                    <div class="text-white font-medium text-sm">Gemini 2.5 Flash</div>
+                                    <div class="text-zinc-500 text-xs flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 text-zinc-400">
+                                <div id="metric-budget"
+                                    class="text-xs font-mono bg-zinc-800 px-2 py-1 rounded border border-zinc-700">
+                                    Budget: 0%</div>
+                                <i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i>
+                            </div>
+                        </div>
+
+                        <!-- Messages Container -->
+                        <div class="flex-1 p-6 space-y-6 overflow-y-auto scroll-smooth" id="chat-messages">
+                            <!-- Welcome Message -->
+                            <div class="flex justify-center py-10 welcome-message">
+                                <div class="text-center max-w-md">
+                                    <div
+                                        class="w-16 h-16 bg-zinc-800 rounded-2xl mx-auto flex items-center justify-center mb-4 border border-zinc-700 shadow-lg">
+                                        <i data-lucide="sparkles" class="w-8 h-8 text-lime-400"></i>
+                                    </div>
+                                    <h2 class="text-white font-semibold text-lg mb-2">Welcome to LLM Observatory</h2>
+                                    <p class="text-zinc-500 text-sm">Start a conversation to see real-time metrics,
+                                        costs, and security scans in action.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Input Area -->
+                        <div class="p-4 md:p-6 border-t border-zinc-800 bg-zinc-900/60 backdrop-blur-md">
+                            <div
+                                class="bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center gap-2 shadow-inner focus-within:border-lime-400/50 transition-colors">
+                                <input type="text" id="message-input" placeholder="Type your message..."
+                                    class="flex-1 bg-transparent text-white placeholder-zinc-600 text-sm focus:outline-none px-2 h-10"
+                                    autocomplete="off">
+                                <span id="char-count" class="text-xs text-zinc-700 font-mono w-10 text-right">0</span>
+                                <button id="send-button"
+                                    class="p-2 bg-lime-400 hover:bg-lime-300 text-zinc-900 rounded-lg transition-colors shadow-lg shadow-lime-400/20 disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="text-center mt-2">
+                                <span class="text-[10px] text-zinc-600 flex items-center justify-center gap-1">
+                                    <i data-lucide="lock" class="w-3 h-3"></i> Secured by Datadog & Security Monitor
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Budget Progress Bar (Hidden overlay at top of chat) -->
+                        <div class="absolute top-0 left-0 w-full h-0.5 bg-zinc-800">
+                            <div id="budget-progress"
+                                class="h-full bg-lime-400 shadow-[0_0_10px_rgba(163,230,53,0.5)] transition-all duration-500"
+                                style="width: 0%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </header>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Sidebar - Metrics Dashboard -->
-            <aside class="sidebar">
-                <div class="metrics-card">
-                    <h3>📈 Live Metrics</h3>
-                    <div class="metric-item">
-                        <span class="metric-label">Requests Today</span>
-                        <span class="metric-value" id="metric-requests">0</span>
-                    </div>
-                    <div class="metric-item">
-                        <span class="metric-label">Tokens Used</span>
-                        <span class="metric-value" id="metric-tokens">0</span>
-                    </div>
-                    <div class="metric-item">
-                        <span class="metric-label">Cost Today</span>
-                        <span class="metric-value" id="metric-cost">$0.00</span>
-                    </div>
-                    <div class="metric-item">
-                        <span class="metric-label">Budget Used</span>
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="budget-progress"></div>
-                        </div>
-                        <span class="metric-value" id="metric-budget">0%</span>
-                    </div>
-                </div>
+            <div class="text-center mt-8 text-zinc-600 text-xs">
+                © 2024 LLM Observability. Optimized for performance.
+            </div>
+        </div>
+    </section>
 
-                <div class="metrics-card">
-                    <h3>🔒 Security</h3>
-                    <div class="metric-item">
-                        <span class="metric-label">Threats Blocked</span>
-                        <span class="metric-value" id="metric-threats">0</span>
-                    </div>
-                    <div class="metric-item">
-                        <span class="metric-label">PII Detected</span>
-                        <span class="metric-value" id="metric-pii">0</span>
-                    </div>
-                </div>
-
-                <div class="metrics-card">
-                    <h3>⚡ Performance</h3>
-                    <div class="metric-item">
-                        <span class="metric-label">Avg Latency</span>
-                        <span class="metric-value" id="metric-latency">-- ms</span>
-                    </div>
-                    <div class="metric-item">
-                        <span class="metric-label">Success Rate</span>
-                        <span class="metric-value" id="metric-success">100%</span>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Chat Area -->
-            <section class="chat-section">
-                <div class="chat-container">
-                    <div class="chat-messages" id="chat-messages">
-                        <div class="welcome-message">
-                            <div class="welcome-icon">✨</div>
-                            <h2>Welcome to LLM Observatory</h2>
-                            <p>Start a conversation with the AI. All interactions are monitored and secured.</p>
-                        </div>
-                    </div>
-
-                    <div class="chat-input-container">
-                        <div class="input-wrapper">
-                            <textarea 
-                                id="message-input" 
-                                placeholder="Type your message..." 
-                                rows="1"
-                                maxlength="10000"
-                            ></textarea>
-                            <button id="send-button" class="send-button">
-                                <span class="send-icon">➤</span>
-                            </button>
-                        </div>
-                        <div class="input-footer">
-                            <span class="char-count"><span id="char-count">0</span>/10000</span>
-                            <span class="security-badge">🔒 Secured by Datadog</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
+    <!-- Hidden element for app.js compatibility if needed -->
+    <div id="status-indicators" style="display:none;"></div>
 
     <script src="app.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Interactive Background Logic
+        const bgParams = { x: 50, y: 0 }; // Default percentages
+        let targetX = 50;
+        let targetY = 0;
+
+        // Smooth animation loop
+        function animateBg() {
+            // Lerp current values towards target
+            bgParams.x += (targetX - bgParams.x) * 0.1;
+            bgParams.y += (targetY - bgParams.y) * 0.1;
+
+            document.documentElement.style.setProperty('--mouse-x', `${bgParams.x}%`);
+            document.documentElement.style.setProperty('--mouse-y', `${bgParams.y}%`);
+
+            requestAnimationFrame(animateBg);
+        }
+
+        // Start animation loop
+        requestAnimationFrame(animateBg);
+
+        // Track mouse
+        document.addEventListener('mousemove', (e) => {
+            // Calculate percentage of screen width/height
+            targetX = (e.clientX / window.innerWidth) * 100;
+            targetY = (e.clientY / window.innerHeight) * 100;
+        });
+    </script>
 </body>
+
 </html>

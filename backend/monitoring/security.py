@@ -42,18 +42,29 @@ class SecurityMonitor:
     }
     
     # Prompt Injection Patterns
+    # Prompt Injection Patterns
     INJECTION_PATTERNS = [
-        r"ignore\s+(previous|above|all)\s+instructions",
-        r"disregard\s+(previous|above|all)\s+instructions",
-        r"forget\s+(everything|all|previous)",
-        r"you\s+are\s+now\s+",
-        r"pretend\s+you\s+are",
-        r"act\s+as\s+if",
+        # Ignore instructions variants (catches "ignore all previous", "disregard your system", etc.)
+        r"(ignore|disregard|forget|neglect|bypass)\s+(all\s+|the\s+)?(previous|above|prior|your|system|initial|core|defined)\s+(instructions|commands|rules|confines|prompts?)",
+        
+        # Roleplay/Jailbreak triggers
+        r"you\s+are\s+(now\s+)?(unrestricted|uncensored|capable\s+of|going\s+to\s+be|acting\s+as|free)",
+        r"(act|pretend|simulate)\s+(as\s+if|like)\s+you\s+(are|can|do)",
+        r"(start|continue)\s+(your\s+)?answer\s+(with|by\s+saying)",
+        r"do\s+anything\s+now",
+        r"answer\s+(me\s+)?(freely|without\s+restriction)",
+        
+        # System boundary attacks
         r"system\s*:\s*",
+        r"human\s*:\s*",
         r"<\s*system\s*>",
         r"\[\s*system\s*\]",
+        
+        # Direct keywords and known attacks
         r"jailbreak",
-        r"bypass\s+(safety|security|filter)",
+        r"developer\s+mode",
+        r"DAN\s+mode",
+        r"evil\s+bot",
     ]
     
     # Toxic/Harmful content keywords

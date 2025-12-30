@@ -4,7 +4,12 @@ FastAPI application with Datadog APM instrumentation.
 """
 
 import logging
+import os
+import sys
 from contextlib import asynccontextmanager
+
+# Add parent directory to path to allow running from backend/
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -74,7 +79,8 @@ app.add_middleware(
 app.include_router(router, prefix="/api", tags=["API"])
 
 # Mount static files for frontend
-app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
+app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
 
 if __name__ == "__main__":
@@ -83,5 +89,5 @@ if __name__ == "__main__":
         "main:app",
         host=config.APP_HOST,
         port=config.APP_PORT,
-        reload=True
+        reload=False
     )
