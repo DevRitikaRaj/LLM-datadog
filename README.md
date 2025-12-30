@@ -152,4 +152,4 @@ mypy backend/
 
 ## 📄 License
 
-MIT License - See LICENSE file
+OSI License - See LICENSE file
