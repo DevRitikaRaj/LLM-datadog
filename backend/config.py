@@ -39,7 +39,7 @@ class Config:
     DD_TRACE_AGENT_PORT: int = int(os.getenv("DD_TRACE_AGENT_PORT", "8126"))
     
     # Application
-    APP_HOST: str = os.getenv("APP_HOST", "0.0.0.0")
+    APP_HOST: str = os.getenv("APP_HOST", "127.0.0.1")
     APP_PORT: int = int(os.getenv("APP_PORT", "8000"))
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     

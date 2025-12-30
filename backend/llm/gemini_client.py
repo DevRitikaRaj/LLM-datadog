@@ -47,7 +47,7 @@ class GeminiClient:
     INPUT_COST_PER_1K = 0.00025
     OUTPUT_COST_PER_1K = 0.0005
     
-    def __init__(self, model_name: str = "gemini-1.5-flash"):
+    def __init__(self, model_name: str = "gemini-2.5-flash"):
         """Initialize Gemini client with API key."""
         if not config.GEMINI_API_KEY:
             logger.warning("Gemini client initialized without API key - calls will fail")

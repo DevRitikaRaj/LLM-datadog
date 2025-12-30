@@ -184,5 +184,5 @@ async def get_metrics():
     return {
         "usage": usage,
         "health": "operational",
-        "llm_model": "gemini-1.5-flash"
+        "llm_model": "gemini-2.5-flash"
     }

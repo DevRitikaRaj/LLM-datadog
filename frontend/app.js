@@ -67,6 +67,7 @@ function autoResizeTextarea() {
 }
 
 // Health Check
+// Health Check
 async function checkHealth() {
     try {
         const response = await fetch(`${API_BASE}/health`);
@@ -76,17 +77,24 @@ async function checkHealth() {
         const statusText = healthStatus.querySelector('.status-text');
 
         if (data.status === 'healthy') {
-            statusDot.classList.add('connected');
+            statusDot.classList.remove('bg-red-500');
+            statusDot.classList.add('bg-emerald-500', 'shadow-[0_0_10px_rgba(16,185,129,0.5)]');
             statusText.textContent = 'Connected';
+            statusText.classList.remove('text-zinc-400');
+            statusText.classList.add('text-emerald-400');
         } else {
-            statusDot.classList.add('error');
+            statusDot.classList.remove('bg-emerald-500', 'shadow-[0_0_10px_rgba(16,185,129,0.5)]');
+            statusDot.classList.add('bg-red-500');
             statusText.textContent = 'Unhealthy';
+            statusText.classList.add('text-zinc-400');
         }
     } catch (error) {
         const statusDot = healthStatus.querySelector('.status-dot');
         const statusText = healthStatus.querySelector('.status-text');
-        statusDot.classList.add('error');
+        statusDot.classList.remove('bg-emerald-500', 'shadow-[0_0_10px_rgba(16,185,129,0.5)]');
+        statusDot.classList.add('bg-red-500');
         statusText.textContent = 'Disconnected';
+        statusText.classList.add('text-zinc-400');
     }
 }
 
@@ -196,33 +204,66 @@ async function sendMessage() {
 
 // Add Message to Chat
 function addMessage(text, role, meta = null) {
+    const isUser = role === 'user';
     const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${role}`;
 
-    const avatar = role === 'user' ? '👤' : '🤖';
+    // Tailwind classes for layout
+    const baseClasses = "flex gap-4 max-w-lg mb-4 animate-[fadeIn_0.3s_ease]";
+    const userClasses = "flex-row-reverse ml-auto";
+    const assistantClasses = "";
 
+    messageDiv.className = `${baseClasses} ${isUser ? userClasses : assistantClasses}`;
+
+    // Avatar
+    const avatarImg = isUser
+        ? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'
+        : 'https://ui-avatars.com/api/?name=AI&background=10b981&color=fff'; // Emerald/Lime AI avatar
+
+    const avatarHtml = `
+        <img src="${avatarImg}" class="w-10 h-10 rounded-full object-cover border ${isUser ? 'border-lime-400' : 'border-zinc-800'}" alt="${role}">
+    `;
+
+    // Meta (Latency, Cost, etc.)
     let metaHtml = '';
     if (meta) {
         metaHtml = `
-            <div class="message-meta">
-                <span>⚡ ${meta.latency.toFixed(0)}ms</span>
-                <span>🎫 ${meta.tokens} tokens</span>
-                <span>💰 $${meta.cost.toFixed(6)}</span>
-                ${meta.security === 'flagged' ? '<span>⚠️ Flagged</span>' : '<span>✅ Clean</span>'}
+            <div class="flex items-center gap-3 mt-2 text-xs text-zinc-500">
+                <span class="flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> ${meta.latency.toFixed(0)}ms</span>
+                <span class="flex items-center gap-1"><i data-lucide="coins" class="w-3 h-3"></i> $${meta.cost.toFixed(6)}</span>
+                ${meta.security === 'flagged'
+                ? '<span class="text-red-400 flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3"></i> Flagged</span>'
+                : '<span class="text-emerald-500 flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Clean</span>'}
             </div>
         `;
     }
 
-    messageDiv.innerHTML = `
-        <div class="message-avatar">${avatar}</div>
-        <div class="message-content">
-            <div class="message-text">${escapeHtml(text)}</div>
+    // Message Bubble
+    // User: Lime background, Dark text
+    // Assistant: Dark background, Light text
+    const bubbleClasses = isUser
+        ? "bg-lime-400 p-4 rounded-2xl rounded-tr-none text-zinc-900 text-sm font-medium leading-relaxed shadow-[0_4px_20px_rgba(163,230,53,0.15)]"
+        : "bg-zinc-800 p-4 rounded-2xl rounded-tl-none text-zinc-300 text-sm leading-relaxed border border-zinc-700";
+
+    const contentHtml = `
+        <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'}">
+            <div class="flex items-baseline gap-2 mb-1 ${isUser ? 'flex-row-reverse' : ''}">
+                <span class="text-sm font-medium text-white">${isUser ? 'You' : 'Gemini AI'}</span>
+                <span class="text-xs text-zinc-500">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            <div class="${bubbleClasses}">
+                ${escapeHtml(text)}
+            </div>
             ${metaHtml}
         </div>
     `;
 
+    messageDiv.innerHTML = isUser ? (contentHtml + avatarHtml) : (avatarHtml + contentHtml);
+
     chatMessages.appendChild(messageDiv);
     chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Re-initialize icons for new elements
+    if (window.lucide) lucide.createIcons();
 
     return messageDiv;
 }
@@ -230,17 +271,25 @@ function addMessage(text, role, meta = null) {
 // Add Loading Message
 function addLoadingMessage() {
     const loadingDiv = document.createElement('div');
-    loadingDiv.className = 'message assistant';
+    loadingDiv.className = "flex gap-4 max-w-lg mb-4 animate-pulse";
+
     loadingDiv.innerHTML = `
-        <div class="message-avatar">🤖</div>
-        <div class="message-content">
-            <div class="loading-dots">
-                <span></span>
-                <span></span>
-                <span></span>
+        <div class="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-800 flex items-center justify-center">
+            <div class="w-4 h-4 border-2 border-lime-400 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+        <div>
+            <div class="flex items-baseline gap-2 mb-1">
+                <span class="text-sm font-medium text-white">Gemini AI</span>
+                <span class="text-xs text-zinc-500">Thinking...</span>
+            </div>
+            <div class="bg-zinc-800 p-4 rounded-2xl rounded-tl-none text-zinc-300 text-sm border border-zinc-700 w-32 h-12 flex items-center gap-1">
+                <span class="w-2 h-2 bg-zinc-500 rounded-full animate-bounce"></span>
+                <span class="w-2 h-2 bg-zinc-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                <span class="w-2 h-2 bg-zinc-500 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
             </div>
         </div>
     `;
+
     chatMessages.appendChild(loadingDiv);
     chatMessages.scrollTop = chatMessages.scrollHeight;
     return loadingDiv;
@@ -249,15 +298,18 @@ function addLoadingMessage() {
 // Add Error Message
 function addErrorMessage(text) {
     const errorDiv = document.createElement('div');
-    errorDiv.className = 'message assistant';
+    errorDiv.className = "flex gap-4 max-w-lg mb-4 justify-center w-full";
+
     errorDiv.innerHTML = `
-        <div class="message-avatar" style="background: linear-gradient(135deg, #ef4444, #dc2626);">⚠️</div>
-        <div class="message-content" style="border-color: #ef4444;">
-            <div class="message-text" style="color: #ef4444;">Error: ${escapeHtml(text)}</div>
+        <div class="bg-red-500/10 border border-red-500/50 text-red-200 px-4 py-3 rounded-xl flex items-center gap-3 shadow-lg shadow-red-500/10 backdrop-blur-sm">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-red-500"></i>
+            <span class="text-sm font-medium">${escapeHtml(text)}</span>
         </div>
     `;
+
     chatMessages.appendChild(errorDiv);
     chatMessages.scrollTop = chatMessages.scrollHeight;
+    if (window.lucide) lucide.createIcons();
 }
 
 // Update Local Metrics
