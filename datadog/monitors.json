@@ -1,0 +1,109 @@
+{
+    "monitors": [
+        {
+            "name": "[LLM] High Error Rate",
+            "type": "metric alert",
+            "query": "sum(last_5m):sum:llm.requests.error{service:llm-observability-app}.as_count() / (sum:llm.requests.success{service:llm-observability-app}.as_count() + sum:llm.requests.error{service:llm-observability-app}.as_count()) * 100 > 5",
+            "message": "🚨 **High LLM Error Rate Alert**\n\nError rate has exceeded 5% in the last 5 minutes.\n\n**Service:** {{service.name}}\n**Environment:** {{env.name}}\n**Current Error Rate:** {{value}}%\n\n**Possible Causes:**\n- Gemini API rate limiting\n- Invalid API key\n- Network connectivity issues\n- Malformed requests\n\n**Actions:**\n1. Check Gemini API status\n2. Review recent error logs\n3. Verify API key validity\n\n@slack-llm-alerts @pagerduty-llm-oncall",
+            "tags": [
+                "service:llm-observability-app",
+                "team:ai-engineering"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 5,
+                    "warning": 2
+                },
+                "notify_no_data": false,
+                "renotify_interval": 300,
+                "escalation_message": "Error rate still elevated after 5 minutes. Escalating.",
+                "include_tags": true
+            }
+        },
+        {
+            "name": "[LLM] High Latency",
+            "type": "metric alert",
+            "query": "avg(last_5m):p95:llm.latency{service:llm-observability-app} > 10000",
+            "message": "⚠️ **High LLM Latency Alert**\n\nP95 latency has exceeded 10 seconds.\n\n**Service:** {{service.name}}\n**Current P95 Latency:** {{value}}ms\n\n**Possible Causes:**\n- Gemini API slowdown\n- Complex prompts\n- Network latency\n\n**Actions:**\n1. Check Gemini API status page\n2. Review recent prompt complexity\n3. Consider implementing request timeouts\n\n@slack-llm-alerts",
+            "tags": [
+                "service:llm-observability-app",
+                "team:ai-engineering"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 10000,
+                    "warning": 5000
+                },
+                "notify_no_data": false
+            }
+        },
+        {
+            "name": "[LLM] Token Budget Warning",
+            "type": "metric alert",
+            "query": "avg(last_1h):avg:cost.budget.used_pct{service:llm-observability-app} > 80",
+            "message": "💰 **Token Budget Warning**\n\nDaily token budget usage has exceeded 80%.\n\n**Current Usage:** {{value}}%\n\n**Actions:**\n1. Review high-usage endpoints\n2. Consider implementing stricter rate limiting\n3. Notify stakeholders about potential budget overrun\n\n@slack-llm-alerts",
+            "tags": [
+                "service:llm-observability-app",
+                "team:ai-engineering"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 95,
+                    "warning": 80
+                }
+            }
+        },
+        {
+            "name": "[Security] Prompt Injection Detected",
+            "type": "metric alert",
+            "query": "sum(last_5m):sum:security.detections{service:llm-observability-app,event_type:injection_attempt}.as_count() > 0",
+            "message": "🔴 **SECURITY: Prompt Injection Attempt Detected**\n\nA potential prompt injection attack has been detected.\n\n**Count in last 5 minutes:** {{value}}\n\n**Immediate Actions:**\n1. Review logs for source IP/user\n2. Consider blocking suspicious users\n3. Verify injection patterns are being blocked\n\n@slack-security-alerts @pagerduty-security-oncall",
+            "tags": [
+                "service:llm-observability-app",
+                "team:security",
+                "severity:critical"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 0
+                },
+                "notify_no_data": false,
+                "require_full_window": false
+            }
+        },
+        {
+            "name": "[Security] PII Detected in Response",
+            "type": "metric alert",
+            "query": "sum(last_5m):sum:security.detections{service:llm-observability-app,event_type:pii_in_response}.as_count() > 0",
+            "message": "🟠 **SECURITY: PII Detected in LLM Response**\n\nPersonally Identifiable Information was detected in an LLM response.\n\n**Occurrences:** {{value}}\n\n**Actions:**\n1. Review affected responses\n2. Verify PII redaction is working\n3. Consider response filtering improvements\n\n@slack-security-alerts",
+            "tags": [
+                "service:llm-observability-app",
+                "team:security"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 0
+                }
+            }
+        },
+        {
+            "name": "[LLM] Service Health Check Failed",
+            "type": "service check",
+            "query": "\"http.can_connect\".over(\"instance:llm-observability-app\").by(\"*\").last(3).count_by_status()",
+            "message": "🔴 **Service Unavailable**\n\nThe LLM Observability service health check has failed.\n\n**Actions:**\n1. Check container status\n2. Review application logs\n3. Verify network connectivity\n\n@pagerduty-llm-oncall",
+            "tags": [
+                "service:llm-observability-app"
+            ],
+            "options": {
+                "thresholds": {
+                    "critical": 3
+                }
+            }
+        }
+    ],
+    "notification_channels": {
+        "slack": "llm-alerts",
+        "pagerduty": "llm-oncall",
+        "email": "ai-team@example.com"
+    }
+}

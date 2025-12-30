@@ -1,0 +1,200 @@
+{
+    "title": "LLM Observability Dashboard",
+    "description": "Comprehensive monitoring for LLM application with Gemini API",
+    "widgets": [
+        {
+            "id": 1,
+            "definition": {
+                "title": "Request Volume",
+                "type": "timeseries",
+                "requests": [
+                    {
+                        "q": "sum:llm.requests.success{service:llm-observability-app}.as_count()",
+                        "display_type": "bars",
+                        "style": {
+                            "palette": "green"
+                        }
+                    },
+                    {
+                        "q": "sum:llm.requests.error{service:llm-observability-app}.as_count()",
+                        "display_type": "bars",
+                        "style": {
+                            "palette": "red"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": 2,
+            "definition": {
+                "title": "LLM Latency (p50, p95, p99)",
+                "type": "timeseries",
+                "requests": [
+                    {
+                        "q": "avg:llm.latency{service:llm-observability-app}",
+                        "display_type": "line"
+                    },
+                    {
+                        "q": "p95:llm.latency{service:llm-observability-app}",
+                        "display_type": "line"
+                    },
+                    {
+                        "q": "p99:llm.latency{service:llm-observability-app}",
+                        "display_type": "line"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 3,
+            "definition": {
+                "title": "Token Usage",
+                "type": "timeseries",
+                "requests": [
+                    {
+                        "q": "sum:llm.tokens.input{service:llm-observability-app}",
+                        "display_type": "area",
+                        "style": {
+                            "palette": "blue"
+                        }
+                    },
+                    {
+                        "q": "sum:llm.tokens.output{service:llm-observability-app}",
+                        "display_type": "area",
+                        "style": {
+                            "palette": "purple"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": 4,
+            "definition": {
+                "title": "Daily Cost ($)",
+                "type": "query_value",
+                "requests": [
+                    {
+                        "q": "sum:cost.daily.total{service:llm-observability-app}",
+                        "aggregator": "last"
+                    }
+                ],
+                "precision": 4
+            }
+        },
+        {
+            "id": 5,
+            "definition": {
+                "title": "Budget Usage (%)",
+                "type": "query_value",
+                "requests": [
+                    {
+                        "q": "avg:cost.budget.used_pct{service:llm-observability-app}",
+                        "aggregator": "last"
+                    }
+                ],
+                "precision": 1,
+                "conditional_formats": [
+                    {
+                        "comparator": ">=",
+                        "value": 90,
+                        "palette": "red"
+                    },
+                    {
+                        "comparator": ">=",
+                        "value": 70,
+                        "palette": "yellow"
+                    },
+                    {
+                        "comparator": "<",
+                        "value": 70,
+                        "palette": "green"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 6,
+            "definition": {
+                "title": "Security Events",
+                "type": "timeseries",
+                "requests": [
+                    {
+                        "q": "sum:security.detections{service:llm-observability-app,event_type:pii_detected}.as_count()",
+                        "display_type": "bars",
+                        "style": {
+                            "palette": "orange"
+                        }
+                    },
+                    {
+                        "q": "sum:security.detections{service:llm-observability-app,event_type:injection_attempt}.as_count()",
+                        "display_type": "bars",
+                        "style": {
+                            "palette": "red"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "definition": {
+                "title": "Error Rate (%)",
+                "type": "query_value",
+                "requests": [
+                    {
+                        "q": "(sum:llm.requests.error{service:llm-observability-app}.as_count() / (sum:llm.requests.success{service:llm-observability-app}.as_count() + sum:llm.requests.error{service:llm-observability-app}.as_count())) * 100",
+                        "aggregator": "last"
+                    }
+                ],
+                "precision": 2,
+                "conditional_formats": [
+                    {
+                        "comparator": ">",
+                        "value": 5,
+                        "palette": "red"
+                    },
+                    {
+                        "comparator": ">",
+                        "value": 1,
+                        "palette": "yellow"
+                    },
+                    {
+                        "comparator": "<=",
+                        "value": 1,
+                        "palette": "green"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 8,
+            "definition": {
+                "title": "API Request Latency",
+                "type": "timeseries",
+                "requests": [
+                    {
+                        "q": "avg:api.latency{service:llm-observability-app}",
+                        "display_type": "line"
+                    }
+                ]
+            }
+        }
+    ],
+    "template_variables": [
+        {
+            "name": "env",
+            "prefix": "env",
+            "default": "development"
+        },
+        {
+            "name": "service",
+            "prefix": "service",
+            "default": "llm-observability-app"
+        }
+    ],
+    "layout_type": "ordered",
+    "notify_list": [],
+    "reflow_type": "fixed"
+}

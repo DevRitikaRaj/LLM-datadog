@@ -1,0 +1,107 @@
+{
+    "name": "Datadog Workflow - LLM Incident Response",
+    "description": "Automated incident response workflow triggered by LLM monitoring alerts",
+    "triggers": [
+        {
+            "type": "monitor_alert",
+            "monitors": [
+                "[LLM] High Error Rate",
+                "[Security] Prompt Injection Detected",
+                "[Security] PII Detected in Response"
+            ]
+        }
+    ],
+    "steps": [
+        {
+            "id": "create_case",
+            "type": "create_case",
+            "name": "Create Investigation Case",
+            "parameters": {
+                "title": "LLM Alert: {{trigger.monitor_name}}",
+                "description": "Automated case created for LLM observability alert.\n\n**Monitor:** {{trigger.monitor_name}}\n**Time:** {{trigger.timestamp}}\n**Value:** {{trigger.value}}\n\n**Context:**\n{{trigger.message}}",
+                "priority": "{{#is_security}}P1{{/is_security}}{{^is_security}}P2{{/is_security}}",
+                "assignee": "ai-engineering-team"
+            }
+        },
+        {
+            "id": "gather_logs",
+            "type": "log_query",
+            "name": "Gather Related Logs",
+            "parameters": {
+                "query": "service:llm-observability-app @timestamp:[{{trigger.timestamp}} - 5m TO {{trigger.timestamp}} + 5m]",
+                "limit": 100
+            }
+        },
+        {
+            "id": "gather_traces",
+            "type": "apm_query",
+            "name": "Gather Related Traces",
+            "parameters": {
+                "service": "llm-observability-app",
+                "time_range": "5m",
+                "filter": "status:error OR @duration:>5000000000"
+            }
+        },
+        {
+            "id": "notify_slack",
+            "type": "slack_notification",
+            "name": "Notify Team on Slack",
+            "parameters": {
+                "channel": "#llm-alerts",
+                "message": "🚨 **LLM Alert Triggered**\n\n**Monitor:** {{trigger.monitor_name}}\n**Severity:** {{#is_critical}}Critical{{/is_critical}}{{^is_critical}}Warning{{/is_critical}}\n**Time:** {{trigger.timestamp}}\n\n**Investigation Case:** {{steps.create_case.case_url}}\n\n<@ai-oncall> Please investigate."
+            }
+        },
+        {
+            "id": "conditional_escalate",
+            "type": "condition",
+            "name": "Check if Security Alert",
+            "condition": "trigger.monitor_name contains 'Security'",
+            "if_true": [
+                {
+                    "id": "create_incident",
+                    "type": "create_incident",
+                    "name": "Create Security Incident",
+                    "parameters": {
+                        "title": "SECURITY: {{trigger.monitor_name}}",
+                        "severity": "SEV-2",
+                        "commander": "security-oncall",
+                        "responders": [
+                            "ai-engineering-team",
+                            "security-team"
+                        ]
+                    }
+                },
+                {
+                    "id": "page_security",
+                    "type": "pagerduty",
+                    "name": "Page Security Team",
+                    "parameters": {
+                        "service": "security-oncall",
+                        "urgency": "high",
+                        "details": "Security alert from LLM application: {{trigger.monitor_name}}"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "auto_runbook",
+            "type": "notebook_run",
+            "name": "Run Investigation Notebook",
+            "parameters": {
+                "notebook_id": "llm-incident-investigation",
+                "parameters": {
+                    "alert_name": "{{trigger.monitor_name}}",
+                    "start_time": "{{trigger.timestamp}} - 10m",
+                    "end_time": "{{trigger.timestamp}} + 5m"
+                }
+            }
+        }
+    ],
+    "outputs": {
+        "case_id": "{{steps.create_case.case_id}}",
+        "case_url": "{{steps.create_case.case_url}}",
+        "incident_id": "{{steps.create_incident.incident_id}}",
+        "log_count": "{{steps.gather_logs.count}}",
+        "trace_count": "{{steps.gather_traces.count}}"
+    }
+}
